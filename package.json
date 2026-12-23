@@ -5,18 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/prepare-presentation.mjs",
     "preview": "vite preview",
     "model:inspect": "gltf-transform inspect public/assets/models/powerbox-scene-raw.glb",
     "model:validate": "gltf-transform validate public/assets/models/powerbox-scene-web.glb",
     "export:collections": "./run_export_collections.sh",
-    "viewer:dev": "vite --open /viewer.html",
-    "viewer:build": "vite build",
-    "scene:optimize-v2": "./run_powerbox_optimize_v2.sh"
+    "viewer:dev": "vite --open /viewer.html?story=0",
+    "viewer:build": "npm run build",
+    "scene:optimize-v2": "./run_powerbox_optimize_v2.sh",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.4.1",
+    "@gltf-transform/core": "4.4.1",
+    "@gltf-transform/extensions": "4.4.1",
+    "@gltf-transform/functions": "4.4.1",
     "@types/three": "^0.185.1",
+    "sharp": "0.34.5",
     "typescript": "~6.0.2",
     "vite": "^8.1.1"
   },

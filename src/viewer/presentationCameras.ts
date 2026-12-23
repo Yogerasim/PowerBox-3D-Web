@@ -120,10 +120,10 @@ const STORAGE_KEY = "powerbox.presentation-shots.v2";
 const MOTION_STORAGE_KEY = "powerbox.scene-rotation.v3";
 const MOBILE_QUERY = "(max-width: 760px), (pointer: coarse)";
 const SHOT_IDS = [
-  "control",
+  "hero",
   "problem",
   "channels",
-  "hero",
+  "control",
   "reliability",
   "contact",
 ] as const;
@@ -219,7 +219,7 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
 
   const state = {
     currentShot: SHOT_IDS[0] as string,
-    storyMode: new URLSearchParams(location.search).get("story") === "1",
+    storyMode: new URLSearchParams(location.search).get("story") !== "0",
     showText: true,
     locale: "en" as Locale,
     editingProfile: "desktop" as DeviceProfile,
@@ -349,7 +349,7 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
 
   const copy: Record<Locale, Record<string, string>> = {
     en: {
-      heroTitle: "POWERBOX LIGHT INSTALL",
+      heroTitle: "POWERBOX",
       heroLeadA: "Digital signal.", heroLeadB: "Physical light.", scroll: "Scroll to explore",
       heroBody: "An eight-channel controller that connects music, digital control and physical lights into one living system.",
       problemLeadA: "Light", problemLeadB: "without chaos.",
@@ -372,7 +372,7 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
       contactTitle: "START A PROJECT",
     },
     ru: {
-      heroTitle: "POWERBOX · СВЕТОВАЯ ИНСТАЛЛЯЦИЯ",
+      heroTitle: "POWERBOX",
       heroLeadA: "Цифровой сигнал.", heroLeadB: "Физический свет.", scroll: "Листайте, чтобы исследовать",
       heroBody: "Восьмиканальный контроллер, который соединяет музыку, цифровое управление и реальные светильники в одну живую систему.",
       problemLeadA: "Свет", problemLeadB: "без хаоса.",
@@ -554,8 +554,8 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
     const current = shot();
     state.currentShot = current.id;
     overlay.classList.toggle("is-text-hidden", !state.showText);
-    scenes.forEach((scene, index) => {
-      scene.classList.toggle("is-active", index === activeIndex);
+    scenes.forEach((scene) => {
+      scene.classList.toggle("is-active", scene.dataset.shot === current.id);
     });
     dots.querySelectorAll("button").forEach((button, index) => {
       button.classList.toggle("is-active", index === activeIndex);
@@ -787,7 +787,7 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
     const requestedLocale = new URLSearchParams(location.search).get("lang");
     state.locale = requestedLocale === "ru" || requestedLocale === "en"
       ? requestedLocale
-      : value.defaultLocale;
+      : document.documentElement.lang === "ru" ? "ru" : value.defaultLocale;
     configureAudio(value.audio);
     const draft = isLocalEditor() ? localStorage.getItem(STORAGE_KEY) : null;
     if (draft) {

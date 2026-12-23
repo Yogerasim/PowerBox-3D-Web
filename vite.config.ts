@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isPreview }) => ({
   /**
    * Локально:
    *   http://localhost:5173/
@@ -9,7 +9,7 @@ export default defineConfig(({ command }) => ({
    *   https://yogerasim.github.io/PowerBox-3D-Web/
    */
   base:
-    command === "build"
+    command === "build" || isPreview
       ? "/PowerBox-3D-Web/"
       : "/",
 

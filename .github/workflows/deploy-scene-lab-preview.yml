@@ -36,6 +36,9 @@ jobs:
       - name: Build PowerBox
         run: npm run build
 
+      - name: Test presentation assets
+        run: npm test
+
       - name: Verify production output
         run: |
           test -f dist/index.html

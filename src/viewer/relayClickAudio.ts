@@ -3,6 +3,7 @@ import type GUI from "lil-gui";
 export interface RelayClickAudio {
   addGUI: (gui: GUI) => void;
   play: (channel: number, enabled: boolean) => void;
+  start: () => void;
 }
 
 const STORAGE_KEY = "powerbox.relay-click-audio.v2";
@@ -40,7 +41,6 @@ const PROJECT_DEFAULTS: RelayClickSettings = {
 export function createRelayClickAudio(): RelayClickAudio {
   let context: AudioContext | null = null;
   let noiseBuffer: AudioBuffer | null = null;
-  let confirmationPlayed = false;
 
   const state: RelayClickSettings & {
     status: string;
@@ -51,18 +51,24 @@ export function createRelayClickAudio(): RelayClickAudio {
     presetStatus: "Using project defaults",
   };
 
-  const startOverlay = document.createElement("button");
-  const locale = new URLSearchParams(location.search).get("lang") === "ru"
-    ? "ru"
-    : "en";
-  const startLabel = locale === "ru"
-    ? "Запустить со звуком"
-    : "Start with sound";
-  startOverlay.type = "button";
-  startOverlay.className = "relay-audio-start";
-  startOverlay.innerHTML = `<span>${startLabel}</span>`;
-  startOverlay.setAttribute("aria-label", startLabel);
-  document.body.appendChild(startOverlay);
+  const soundButton = document.createElement("button");
+  const locale = document.documentElement.lang === "ru" ? "ru" : "en";
+  soundButton.type = "button";
+  soundButton.className = "relay-audio-toggle";
+  document.body.appendChild(soundButton);
+
+  function updateAudioState(): void {
+    const playing = state.enabled && context?.state === "running";
+    const label = locale === "ru"
+      ? playing ? "Звук включён" : "Включить звук"
+      : playing ? "Sound on" : "Enable sound";
+    soundButton.textContent = label;
+    soundButton.setAttribute("aria-label", label);
+    soundButton.setAttribute("aria-pressed", String(playing));
+    document.body.dataset.audioState = playing ? "running" : "muted";
+    state.status = playing ? "Relay clicks ready" : "Tap or click to enable relay sound";
+    if (playing) removeUnlockListeners();
+  }
 
   function settingsSnapshot(): RelayClickSettings {
     const {
@@ -88,6 +94,7 @@ export function createRelayClickAudio(): RelayClickAudio {
   function saveSettings(): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settingsSnapshot()));
     state.presetStatus = "Audio settings saved in this browser";
+    updateAudioState();
     console.info("[PowerBox] Relay audio settings saved", settingsSnapshot());
   }
 
@@ -103,51 +110,54 @@ export function createRelayClickAudio(): RelayClickAudio {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  restoreSavedSettings();
-
   async function unlock(): Promise<void> {
-    if (!context) {
-      context = new AudioContext({ latencyHint: "interactive" });
-      noiseBuffer = context.createBuffer(
-        1,
-        Math.ceil(context.sampleRate * 0.04),
-        context.sampleRate,
-      );
+    if (!state.enabled) return;
+    try {
+      if (!context) {
+        context = new AudioContext({ latencyHint: "interactive" });
+        context.addEventListener("statechange", updateAudioState);
+        noiseBuffer = context.createBuffer(
+          1,
+          Math.ceil(context.sampleRate * 0.04),
+          context.sampleRate,
+        );
 
-      const data = noiseBuffer.getChannelData(0);
-      for (let index = 0; index < data.length; index += 1) {
-        data[index] = Math.random() * 2 - 1;
+        const data = noiseBuffer.getChannelData(0);
+        for (let index = 0; index < data.length; index += 1) {
+          data[index] = Math.random() * 2 - 1;
+        }
       }
+      if (context.state !== "running") await context.resume();
+    } catch (error) {
+      console.info("[PowerBox] Audio needs a user gesture", error);
     }
-
-    if (context.state !== "running") {
-      await context.resume();
-    }
-
-    state.status = context.state === "running"
-      ? "Relay clicks ready"
-      : "Scroll, tap or press a key to enable relay sound";
+    updateAudioState();
   }
 
   const removeUnlockListeners = (): void => {
     document.removeEventListener("pointerdown", unlockFromGesture, true);
-    document.removeEventListener("touchstart", unlockFromGesture, true);
-    window.removeEventListener("wheel", unlockFromGesture, true);
+    document.removeEventListener("click", unlockFromGesture, true);
+    document.removeEventListener("touchend", unlockFromGesture, true);
     window.removeEventListener("keydown", unlockFromGesture, true);
   };
 
-  const unlockFromGesture = (): void => {
-    void unlock().then(() => {
-      if (context?.state === "running") {
-        removeUnlockListeners();
-        startOverlay.remove();
-        if (!confirmationPlayed) {
-          confirmationPlayed = true;
-          play(0, true);
-        }
-      }
-    });
+  const unlockFromGesture = (event: Event): void => {
+    if (event.target instanceof Node && soundButton.contains(event.target)) return;
+    void unlock();
   };
+
+  soundButton.addEventListener("click", () => {
+    if (state.enabled && context?.state === "running") {
+      state.enabled = false;
+    } else {
+      state.enabled = true;
+      void unlock();
+    }
+    saveSettings();
+  });
+
+  restoreSavedSettings();
+  updateAudioState();
 
   // Capture the very first gesture before OrbitControls or GUI widgets can
   // stop propagation. Keep the listeners until resume() really succeeds.
@@ -155,11 +165,8 @@ export function createRelayClickAudio(): RelayClickAudio {
     capture: true,
     passive: true,
   });
-  document.addEventListener("touchstart", unlockFromGesture, {
-    capture: true,
-    passive: true,
-  });
-  window.addEventListener("wheel", unlockFromGesture, {
+  document.addEventListener("click", unlockFromGesture, { capture: true });
+  document.addEventListener("touchend", unlockFromGesture, {
     capture: true,
     passive: true,
   });
@@ -244,5 +251,5 @@ export function createRelayClickAudio(): RelayClickAudio {
     folder.close();
   }
 
-  return { addGUI, play };
+  return { addGUI, play, start: () => void unlock() };
 }

@@ -66,9 +66,9 @@ const prototypeBaseURL =
   `${baseURL}assets/models/prototypes/`;
 
 const app = document.querySelector<HTMLDivElement>("#viewer-app");
-const pageLocale = new URLSearchParams(location.search).get("lang") === "ru"
-  ? "ru"
-  : "en";
+const pageLocale = new URLSearchParams(location.search).get("lang") === "en"
+  ? "en"
+  : "ru";
 document.documentElement.lang = pageLocale;
 const preparingSceneLabel = pageLocale === "ru"
   ? "Подготовка сцены…"
@@ -348,6 +348,8 @@ const runtimeLights: Array<
 let manifest: Manifest;
 let loadedGroupCount = 0;
 let targetGroupCount = 0;
+let sceneReady = false;
+let resumeAfterVisibility = false;
 
 const settings = {
   exposure: 1,
@@ -676,7 +678,7 @@ async function ensureGroupLoaded(
 
     setProgress(
       `Loaded ${loadedGroupCount} of ${targetGroupCount} groups`,
-      loadedGroupCount < targetGroupCount,
+      loadedGroupCount < targetGroupCount || !sceneReady,
     );
 
     return loaded;
@@ -1222,7 +1224,6 @@ async function loadDefaultGroups(): Promise<void> {
     fitCameraToModels();
   }
 
-  setProgress("", false);
 }
 
 async function initialize(): Promise<void> {
@@ -1251,12 +1252,19 @@ async function initialize(): Promise<void> {
 
   updateStats();
   rebuildLights();
-  await presentationCameraSystem.load();
+  await Promise.all([
+    presentationCameraSystem.load(),
+    loadDefaultGroups(),
+  ]);
   addViewerGUI();
   presentationCameraSystem.addGUI(gui);
   await loadSceneLabPreset(gui);
-  await loadDefaultGroups();
   presentationCameraSystem.markSceneReady();
+  sceneReady = true;
+  composer.render();
+  document.body.classList.add("scene-ready");
+  setProgress("", false);
+  relayClickAudio.start();
   scheduleEnergyPause();
 }
 
@@ -1282,6 +1290,10 @@ function resize(): void {
 }
 
 function render(): void {
+  if (!sceneReady) {
+    requestAnimationFrame(render);
+    return;
+  }
   controls.update();
   presentationCameraSystem.update();
   if (postSettings.depthOfField) {
@@ -1312,7 +1324,11 @@ gui.onChange(requestRender);
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    resumeAfterVisibility = !energyState.paused;
     setEnergyPaused(true, "Frozen while tab is hidden");
+  } else if (resumeAfterVisibility) {
+    resumeAfterVisibility = false;
+    setEnergyPaused(false);
   }
 });
 
