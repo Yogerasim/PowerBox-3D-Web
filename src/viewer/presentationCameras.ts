@@ -105,6 +105,7 @@ interface Options {
   getSceneRotationY: () => number;
   setSceneRotationY: (value: number) => void;
   requestRender: () => void;
+  setEditorVisible: (visible: boolean) => void;
 }
 
 export interface PresentationCameraSystem {
@@ -690,6 +691,8 @@ export function createPresentationCameraSystem(options: Options): PresentationCa
     state.storyMode = enabled;
     document.documentElement.classList.toggle("presentation-story-mode", enabled);
     document.body.classList.toggle("presentation-story-mode", enabled);
+    document.body.classList.toggle("scene-editor-mode", !enabled);
+    options.setEditorVisible(!enabled && sceneReady);
     overlay.classList.add("is-visible");
     overlay.classList.toggle("is-editor", !enabled);
     options.canvas.style.pointerEvents = "auto";

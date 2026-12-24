@@ -320,6 +320,7 @@ const loader = new GLTFLoader();
 const gui = new GUI({
   title: "PowerBox Scene Lab",
   width: 330,
+  autoPlace: false,
 });
 interface LoadedGroup {
   entry: CollectionEntry;
@@ -457,6 +458,13 @@ const presentationCameraSystem = createPresentationCameraSystem({
     renderer.domElement.dataset.sceneRotationY = value.toFixed(6);
   },
   requestRender,
+  setEditorVisible: (visible) => {
+    if (visible) {
+      document.body.appendChild(gui.domElement);
+    } else {
+      gui.domElement.remove();
+    }
+  },
 });
 
 function setProgress(

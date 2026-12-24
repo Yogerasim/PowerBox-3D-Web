@@ -9,6 +9,11 @@
 * { box-sizing: border-box; }
 html, body, #viewer-app, .viewer-stage { width: 100%; height: 100%; margin: 0; }
 body { overflow: hidden; }
+/* Technical UI is opt-in and stays hidden throughout scene loading. */
+.viewer-header, .viewer-help, .lil-gui.lil-root { display: none !important; }
+body.scene-editor-mode.scene-ready .viewer-header { display: flex !important; }
+body.scene-editor-mode.scene-ready .viewer-help { display: block !important; }
+body.scene-editor-mode.scene-ready > .lil-gui.lil-root { display: flex !important; }
 .viewer-stage { position: fixed; inset: 0; }
 .viewer-stage canvas { display: block; width: 100%; height: 100%; }
 .viewer-vignette {
@@ -144,7 +149,12 @@ html[lang="ru"] .viewer-progress::before {
 }
 
 
-.lil-gui.root {
+.lil-gui.lil-root {
+  position: fixed;
+  top: 0;
+  right: 15px;
+  z-index: 1001;
+  max-height: 100%;
   --background-color: rgba(12,12,12,.86);
   --widget-color: rgba(255,255,255,.08);
   --hover-color: rgba(255,255,255,.13);
@@ -157,7 +167,7 @@ html[lang="ru"] .viewer-progress::before {
 @media (max-width: 760px) {
   .viewer-header { width: calc(100vw - 20px); padding: 18px; }
   .viewer-stats, .viewer-help { display: none; }
-  .lil-gui.root { max-height: 55vh; overflow-y: auto; }
+  .lil-gui.lil-root { max-height: 55vh; overflow-y: auto; }
 }
 
 /* Presentation Cameras V20 */
